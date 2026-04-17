@@ -1,0 +1,51 @@
+# Docker Compose file for running all services
+
+version: '3.8'
+
+services:
+  # Backend API Service
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - GOOGLE_MAPS_API_KEY=${GOOGLE_MAPS_API_KEY}
+      - ML_SERVER_URL=http://ml-model:5001
+      - NODE_ENV=development
+    depends_on:
+      - ml-model
+    volumes:
+      - ./backend:/app
+    command: npm run dev
+
+  # ML Model Service (Python)
+  ml-model:
+    build:
+      context: ./ml-model
+    ports:
+      - "5001:5001"
+    environment:
+      - FLASK_ENV=development
+    volumes:
+      - ./ml-model:/app
+    command: python app.py
+
+  # Frontend (React) - Optional if you want to serve it with Docker
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:5000/api
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+    command: npm start
+
+networks:
+  default:
+    name: food-delivery-network
